@@ -76,6 +76,14 @@
       color: var(--ink); opacity: .82;
     }
     #mute { justify-self: end; }
+    .language {
+      justify-self: start;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .language button { padding: 8px 5px; }
+    .language button[aria-pressed="true"] { color: var(--hot); opacity: 1; }
     main {
       width: min(520px, calc(100% - 32px));
       margin: 0 auto;
@@ -273,31 +281,35 @@
   <div class="flash" id="flash"></div>
 
   <header class="top">
-    <button class="textbtn" id="open-kit" type="button">кабинет</button>
+    <div class="language" aria-label="Language">
+      <button class="textbtn" id="lang-ru" type="button" aria-pressed="true" lang="ru">RU</button>
+      <span aria-hidden="true">/</span>
+      <button class="textbtn" id="lang-en" type="button" aria-pressed="false" lang="en">EN</button>
+    </div>
     <p class="brand">K09</p>
     <button class="textbtn" id="mute" type="button" aria-pressed="false">звук</button>
   </header>
 
   <main>
     <section id="hunt">
-      <p class="eyebrow">частота, которой нет на шкале</p>
+      <p class="eyebrow" data-i18n="eyebrow">частота, которой нет на шкале</p>
       <div class="freq" id="freq" data-n="105.6">105.6</div>
-      <p class="hint" id="hint">тяни молнию к 109.0 — небо ответит</p>
+      <p class="hint" id="hint" data-i18n="hint">тяни молнию к 109.0 — небо ответит</p>
       <label class="tuner">
         <span class="sr">Настройка частоты, цель 109.0</span>
         <input id="dial" type="range" min="1040" max="1140" step="1" value="1056">
       </label>
       <div class="scale" aria-hidden="true"><span>104.0</span><span>109.0</span><span>114.0</span></div>
-      <button class="textbtn quiet" id="instant" type="button">поймать сразу</button>
+      <button class="textbtn quiet" id="instant" type="button" data-i18n="instant">поймать сразу</button>
     </section>
 
     <section id="caught" hidden>
-      <p class="eyebrow">небо ответило</p>
+      <p class="eyebrow" data-i18n="caught">небо ответило</p>
       <figure class="sleeve" id="sleeve">
         <img id="cover" src="" data-b64="assets/cover.b64" alt="Обложка сингла Neon skies, K09" width="3000" height="3000">
         <p class="breath" id="breath"></p>
       </figure>
-      <p class="holdhint">удержи обложку — строка проступит на стекле</p>
+      <p class="holdhint" data-i18n="holdhint">удержи обложку — строка проступит на стекле</p>
       <h1>Neon skies</h1>
       <p class="code" id="code"></p>
       <nav class="platforms" aria-label="Слушать Neon skies">
@@ -307,8 +319,8 @@
         <a href="https://music.vk.com/link/QlnSU" target="_blank" rel="noopener">VK Музыка</a>
       </nav>
       <div class="stack">
-        <button class="primary" id="share" type="button">передать разряд</button>
-        <button class="secondary" id="card" type="button">сохранить карточку</button>
+        <button class="primary" id="share" type="button" data-i18n="share">передать разряд</button>
+        <button class="secondary" id="card" type="button" data-i18n="card">сохранить карточку</button>
       </div>
       <p class="status" id="status" role="status"></p>
     </section>
@@ -398,6 +410,53 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
 
   <script>
     const TARGET = 109;
+    const I18N = {
+      ru: {
+        eyebrow: "частота, которой нет на шкале",
+        hint: "тяни молнию к 109.0 — небо ответит",
+        hintClose: "сигнал ближе. не отпускай",
+        hintNear: "небо уже слышит",
+        hintNow: "сейчас",
+        caught: "небо ответило",
+        holdhint: "удержи обложку — строка проступит на стекле",
+        share: "передать разряд",
+        card: "сохранить карточку",
+        instant: "поймать сразу",
+        mute: "звук",
+        muted: "тихо",
+        shareStatus: "разряд ушёл дальше",
+        copied: "разряд скопирован — кидай в чат или сторис",
+        saved: "карточка сохранена — её и кидают в сторис",
+        listen: "Слушать Neon skies"
+      },
+      en: {
+        eyebrow: "a frequency that is not on the dial",
+        hint: "pull the lightning to 109.0 — the sky will answer",
+        hintClose: "signal is closer. hold on",
+        hintNear: "the sky can hear it now",
+        hintNow: "now",
+        caught: "the sky answered",
+        holdhint: "hold the cover — the line appears on the glass",
+        share: "pass on the discharge",
+        card: "save card",
+        instant: "catch now",
+        mute: "sound",
+        muted: "mute",
+        shareStatus: "the discharge went further",
+        copied: "discharge copied — send it to chat or stories",
+        saved: "card saved — ready for stories",
+        listen: "Listen to Neon skies"
+      }
+    };
+    const LINES_EN = [
+      "Neon tears on the dashboard glass",
+      "We were fire but we burned too fast",
+      "Now I drive where the shadows glow",
+      "To a place only lost hearts know",
+      "Red lights blur on an empty street",
+      "I chase your ghost through electric rain"
+    ];
+    let language = localStorage.getItem("k09-language") || "ru";
     const SMART = "https://ozen.so/l/k09-neon-skies-4q26";
     const LINES = [
       "Neon tears on the dashboard glass",
@@ -428,6 +487,22 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
     let audio;
     const code = loadCode();
 
+    function setLanguage(nextLanguage) {
+      language = nextLanguage === "en" ? "en" : "ru";
+      localStorage.setItem("k09-language", language);
+      document.documentElement.lang = language;
+      document.getElementById("lang-ru").setAttribute("aria-pressed", String(language === "ru"));
+      document.getElementById("lang-en").setAttribute("aria-pressed", String(language === "en"));
+      const t = I18N[language];
+      document.querySelectorAll("[data-i18n]").forEach((node) => {
+        const key = node.dataset.i18n;
+        if (t[key]) node.textContent = t[key];
+      });
+      document.querySelector(".platforms").setAttribute("aria-label", t.listen);
+      document.getElementById("mute").textContent = I18N[language][muted ? "muted" : "mute"];
+      setFreq(Number(dial.value));
+    }
+
     function loadCode() {
       const key = "k09-discharge-v1";
       let value = localStorage.getItem(key);
@@ -442,12 +517,19 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
     }
 
     function shareText() {
-      const lines = [
-        "небо ответило.",
-        "я поймал разряд K09·109.0·" + code,
-        "Neon skies — частота, которой нет на шкале",
-        SMART
-      ];
+      const lines = language === "en"
+        ? [
+            "the sky answered.",
+            "I caught the K09·109.0 discharge · " + code,
+            "Neon skies — a frequency that is not on the dial",
+            SMART
+          ]
+        : [
+            "небо ответило.",
+            "я поймал разряд K09·109.0·" + code,
+            "Neon skies — частота, которой нет на шкале",
+            SMART
+          ];
       const here = location.href.split("?")[0].split("#")[0];
       if (location.protocol === "https:" && !here.includes(SMART)) lines.push(here);
       return lines.join("\n");
@@ -462,13 +544,14 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
       heat = Math.max(0, Math.min(1, 1 - dist / 4.2));
       document.documentElement.style.setProperty("--heat", heat.toFixed(3));
       if (!locked) {
+        const t = I18N[language];
         hint.textContent = heat < 0.28
-          ? "тяни молнию к 109.0 — небо ответит"
+          ? t.hint
           : heat < 0.62
-            ? "сигнал ближе. не отпускай"
+            ? t.hintClose
             : heat < 0.9
-              ? "небо уже слышит"
-              : "сейчас";
+              ? t.hintNear
+              : t.hintNow;
       }
       paintAudio();
       if (!locked && dist <= 0.5) lock();
@@ -499,7 +582,8 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
 
     let holding = false;
     function showLine() {
-      breath.textContent = LINES[line % LINES.length];
+      const lines = language === "en" ? LINES_EN : LINES;
+      breath.textContent = lines[line % lines.length];
       line += 1;
       sleeve.classList.add("holding");
     }
@@ -516,16 +600,12 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
     sleeve.addEventListener("pointerup", endHold);
     sleeve.addEventListener("pointercancel", endHold);
 
-    document.getElementById("open-kit").addEventListener("click", () => {
-      document.getElementById("kit").showModal();
-    });
-
     document.getElementById("share").addEventListener("click", async () => {
       const text = shareText();
       try {
         if (navigator.share) {
           await navigator.share({ title: "K09 — Neon skies", text });
-          statusEl.textContent = "разряд ушёл дальше";
+          statusEl.textContent = I18N[language].shareStatus;
           return;
         }
       } catch (error) {
@@ -533,7 +613,7 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
       }
       try {
         await navigator.clipboard.writeText(text);
-        statusEl.textContent = "разряд скопирован — кидай в чат или сторис";
+        statusEl.textContent = I18N[language].copied;
       } catch (error) {
         statusEl.textContent = text;
       }
@@ -541,35 +621,19 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
 
     document.getElementById("card").addEventListener("click", saveCard);
 
-    document.getElementById("mute").addEventListener("click", () => {
+    document.getElementById("lang-ru").addEventListener("click", () => setLanguage("ru"));
+    document.getElementById("lang-en").addEventListener("click", () => setLanguage("en"));
+
+    document.getElementById("mute").addEventListener("click", async () => {
       muted = !muted;
       const button = document.getElementById("mute");
       button.setAttribute("aria-pressed", String(muted));
-      button.textContent = muted ? "тихо" : "звук";
+      button.textContent = I18N[language][muted ? "muted" : "mute"];
+      if (!muted) await startAudio();
       paintAudio();
     });
 
-    document.querySelectorAll("[data-copy]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        const field = document.getElementById(button.dataset.copy);
-        try {
-          await navigator.clipboard.writeText(field.value);
-          const previous = button.textContent;
-          button.textContent = "скопировано";
-          setTimeout(() => { button.textContent = previous; }, 1400);
-        } catch (error) {
-          field.focus();
-          field.select();
-        }
-      });
-    });
-
-    ["long", "short", "en"].forEach((name) => {
-      const field = document.getElementById("bio-" + name);
-      document.getElementById("count-" + name).textContent = field.value.length + " знаков";
-    });
-
-    document.addEventListener("pointerdown", startAudio, { once: true });
+    document.addEventListener("pointerdown", () => { void startAudio(); }, { once: true });
     document.addEventListener("keydown", (event) => {
       if (locked) return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -580,11 +644,21 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
       setFreq(Number(dial.value));
     });
 
-    function startAudio() {
-      if (audio || muted) return;
+    async function startAudio() {
+      if (muted) return;
+      if (audio) {
+        if (audio.ctx.state === "suspended") {
+          try { await audio.ctx.resume(); } catch (error) { return; }
+        }
+        paintAudio();
+        return;
+      }
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       const ctx = new AC();
+      if (ctx.state === "suspended") {
+        try { await ctx.resume(); } catch (error) { await ctx.close(); return; }
+      }
       const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
@@ -684,7 +758,7 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
       link.href = canvas.toDataURL("image/jpeg", 0.86);
       link.download = "k09-1090-" + code + ".jpg";
       link.click();
-      statusEl.textContent = "карточка сохранена — её и кидают в сторис";
+      statusEl.textContent = I18N[language].saved;
     }
 
     const sky = document.getElementById("sky");
@@ -827,12 +901,16 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
 
     addEventListener("resize", resize);
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) requestAnimationFrame(frame);
+      if (!document.hidden) {
+        if (audio && audio.ctx.state === "suspended") void audio.ctx.resume();
+        requestAnimationFrame(frame);
+      }
     });
     resize();
     const start = 1044 + Math.floor(Math.random() * 18);
     dial.value = String(start);
     setFreq(start);
+    setLanguage(language);
     requestAnimationFrame(frame);
     if (new URLSearchParams(location.search).has("lock")) lock();
   </script>

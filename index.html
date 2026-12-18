@@ -407,7 +407,7 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
       <p>Кнопка «передать разряд» на странице собирает то же самое, но с личным кодом того, кто поймал частоту. Код остаётся в браузере, поэтому у одного человека он не прыгает.</p>
     </div>
   </dialog>
-
+<audio id="demo-track" src="assets/demo.mp3" loop preload="auto"></audio>
   <script>
     const TARGET = 109;
     const I18N = {
@@ -479,7 +479,7 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
     const breath = document.getElementById("breath");
     const cover = document.getElementById("cover");
     const flash = document.getElementById("flash");
-
+    const demoTrack = document.getElementById("demo-track");
     let heat = 0;
     let locked = false;
     let line = 0;
@@ -572,8 +572,11 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
         flash.classList.add("on");
       }
       strike();
+      if (!muted && demoTrack) {
+        demoTrack.currentTime = 0;
+        demoTrack.play().catch(() => {});
+      }
     }
-
     dial.addEventListener("input", () => setFreq(Number(dial.value)));
     document.getElementById("instant").addEventListener("click", () => {
       startAudio();
@@ -629,7 +632,14 @@ https://ozen.so/l/k09-neon-skies-4q26</textarea>
       const button = document.getElementById("mute");
       button.setAttribute("aria-pressed", String(muted));
       button.textContent = I18N[language][muted ? "muted" : "mute"];
-      if (!muted) await startAudio();
+      if (muted) {
+        if (demoTrack) demoTrack.pause();
+      } else {
+        await startAudio();
+        if (locked && demoTrack) {
+          demoTrack.play().catch(() => {});
+        }
+      }
       paintAudio();
     });
 
